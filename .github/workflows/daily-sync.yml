@@ -1,7 +1,8 @@
 # Daily Bellhaven website -> CRM sync. Proposes only; it never writes to the CRM.
 # Approvals happen in the review app (python -m bellhaven.app), which is where writes occur.
 #
-# Not live (the brief says it does not need to be). Shown as the hosted version of the schedule.
+# Runs daily on GitHub. Tests always run. The propose step runs only once the repo has a
+# CRM_TOKEN secret (Settings > Secrets and variables > Actions); without it the step is skipped.
 #
 # Where state lives matters. Re-runs skip decided items because decisions are stored in
 # state/pipeline.db. The review app and the daily job must share that one file:
@@ -19,6 +20,8 @@ on:
 jobs:
   propose:
     runs-on: ubuntu-latest
+    env:
+      HAS_TOKEN: ${{ secrets.CRM_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,12 +30,14 @@ jobs:
       - name: Tests first (offline, fake CRM)
         run: python tests/test_bellhaven.py
       - uses: actions/cache@v4
+        if: env.HAS_TOKEN == 'true'
         with:
           path: state/pipeline.db
           key: bellhaven-state-${{ github.run_id }}
           restore-keys: bellhaven-state-
       - name: Propose (read-only against the CRM)
+        if: env.HAS_TOKEN == 'true'
         run: python -m bellhaven.pipeline
         env:
-          CRM_BASE: ${{ secrets.CRM_BASE }}
+          CRM_BASE: https://analyst-assessment-production.up.railway.app
           CRM_TOKEN: ${{ secrets.CRM_TOKEN }}
