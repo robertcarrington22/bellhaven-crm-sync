@@ -1,0 +1,16 @@
+# Agent log
+
+One entry per task handed to AI. Errors caught here are evidence for the writeup.
+
+| # | Task given to Claude | What came back | How it was checked | What was wrong, and the fix |
+|---|---|---|---|---|
+| 1 | Explore the API, site, and CRM; classify all 35 locations by hand | A case-by-case list (confident, fixes, re-parents, CHOW, duplicates, creates, not-on-site) | Code later had to reproduce this list exactly | — |
+| 2 | Learn POST/PATCH fields (spec doesn't declare them) without creating junk | Sent only requests the server must reject (unknown field, bad status, missing parent); 422s listed mutable fields | Re-read the account afterwards: unchanged | — |
+| 3 | Write the matcher | 27 proposals first try, but Chesterton came out as "create + needs review" and Toledo got a bogus address fix | Diffed against the hand list from #1 | Normalizer didn't map "Northwest" to "NW". Fixed + test |
+| 4 | Tests with a fake CRM | Fixture with several "Bellhaven of X" in one city made every account match every location by name | Test failure | Real flaw: brand words dominate similarity. Name matching now uses only the distinctive part |
+| 5 | Re-run on real data after #4 | 30 proposals: Union Square and Maplewood matched by name to other operators' accounts at different streets | Diffed against hand list again | Name-only match now allowed only when the CRM street is blank or a PO Box. Back to 27; tests added for both traps |
+| 6 | Review app | Renders evidence, SOP box, exact API calls | Opened it in a browser; reject/reopen tested on a copy of the DB | Added Reopen so a demo reject can't leave the CRM wrong |
+| 7 | Honest review of the matcher | Named an untested failure: right name, mistyped house number → create + orphan = a duplicate | Wrote the scenario as a test first | Added "likely match" proposal: same distinctive name, same street, different number → confirm instead of create; reject falls back to create. Real data unchanged (27) |
+| 8 | Re-check the SOP for negative AR | Literal reading: AR −50 is not > 0, so a direct move | Live data checked: AR ranges 0 to 12,400, none negative | Kept the literal rule, but a negative balance now flags the card and drops it to medium confidence. Test added |
+| 9 | Re-check the duplicate logic | 3 gaps: (a) SOP-protected survivor with duplicates would point the losers at an account being retired; (b) contact moves had no stale check; (c) "same address" on not-on-site ignored the house number | Wrote each scenario as a failing test first | (a) duplicates retire into the new CHOW account, or link to an existing Bellhaven copy; (b) contact re-read before each move; (c) house number required. Real data unchanged (27) |
+| 10 | Full audit: code review, system design, debug | 6 findings | Each reproduced before fixing; 2 by running the matcher on a cut-down website | Scraped text wasn't HTML-escaped in the app; double-click Approve could run two creates; a stale card could never be approved again; a missing `$new` id would have sent a blank; a half-loaded website made 21 to 29 false "gone from site" proposals (run now refuses if it finds fewer locations than the site states); the Actions schedule keeps its own state copy (documented). 20 tests pass |

@@ -1,0 +1,5 @@
+# Daily at 6:00am local. Proposes only; never writes to the CRM. Safe to re-run any number of times.
+0 6 * * * cd /path/to/clipboard-assessment && /usr/bin/python3 -m bellhaven.pipeline >> logs/pipeline.log 2>&1
+
+# Windows equivalent (Task Scheduler), run once in PowerShell:
+# schtasks /Create /SC DAILY /ST 06:00 /TN "Bellhaven sync" /TR "cmd /c cd /d C:\path\to\clipboard-assessment && python -m bellhaven.pipeline >> logs\pipeline.log 2>&1"

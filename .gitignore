@@ -1,0 +1,17 @@
+# Secrets
+.env
+# Local state: proposals DB, CRM snapshots, logs
+state/
+logs/pipeline.log
+# Private prep workspace (not part of the submission)
+inbox/
+context/
+playbook/
+tools/
+work/
+CLAUDE.md
+WORKSPACE.md
+.claude/
+# Python
+__pycache__/
+*.pyc

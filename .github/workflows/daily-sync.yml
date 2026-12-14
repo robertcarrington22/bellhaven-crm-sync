@@ -1,0 +1,38 @@
+# Daily Bellhaven website -> CRM sync. Proposes only; it never writes to the CRM.
+# Approvals happen in the review app (python -m bellhaven.app), which is where writes occur.
+#
+# Not live (the brief says it does not need to be). Shown as the hosted version of the schedule.
+#
+# Where state lives matters. Re-runs skip decided items because decisions are stored in
+# state/pipeline.db. The review app and the daily job must share that one file:
+#   * schedule/crontab.txt runs the job on the reviewer's machine, next to the app. That is the
+#     setup this repo is built for.
+#   * This workflow keeps its own copy in the Actions cache, which never sees decisions made in a
+#     local app. Approved changes still drop out (the CRM now matches the website, so nothing is
+#     proposed), but a rejected item would show up again in this copy. To run hosted for real,
+#     move the state DB to shared storage (a small hosted database, or a private state branch).
+name: bellhaven-daily-sync
+on:
+  schedule:
+    - cron: "0 11 * * *"   # 11:00 UTC = 6am ET, before the team starts
+  workflow_dispatch: {}
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Tests first (offline, fake CRM)
+        run: python tests/test_bellhaven.py
+      - uses: actions/cache@v4
+        with:
+          path: state/pipeline.db
+          key: bellhaven-state-${{ github.run_id }}
+          restore-keys: bellhaven-state-
+      - name: Propose (read-only against the CRM)
+        run: python -m bellhaven.pipeline
+        env:
+          CRM_BASE: ${{ secrets.CRM_BASE }}
+          CRM_TOKEN: ${{ secrets.CRM_TOKEN }}
