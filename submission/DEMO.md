@@ -1,10 +1,18 @@
 # Demo script (~2 minutes) and live-change prep
 
 ## Before recording
-1. `python -m bellhaven.pipeline` (shows "new": N)
-2. `python -m bellhaven.app` and open http://127.0.0.1:5050
-3. Open the CRM browser for Tiffin in a second tab. The link is on the card.
-4. Leave the 2 demo items pending. Approve everything else first.
+1. `python -m bellhaven.app` and open http://127.0.0.1:5050. It should show 27 pending.
+2. Approve 25 cards yourself, reading each one. Leave two pending:
+   - **Tiffin** "Change of ownership" (the approve)
+   - **Coldwater** "Flag for review" (the reject, reopened afterwards)
+3. Click **Run pipeline now**. It should show 0 new. If a card shows "stale", the CRM changed. Re-run, and it comes back as pending.
+4. Open the CRM browser for Tiffin in a second tab. The link is on the card. Note that `chow_current_account` is blank.
+5. Start the recorder (Loom works). Share it as "anyone with the link can view".
+
+## After recording
+1. Reopen Coldwater and approve it.
+2. Run `python -m bellhaven.verify`. It should show 0 problems.
+3. Paste the video link and the repo link into the form.
 
 ## Recording
 | Time | Show | Say |
